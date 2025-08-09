@@ -1,0 +1,474 @@
+import React, { useEffect, useMemo, useState } from "react";
+
+// Peds Impact Feed – newsfeed-style summaries of impactful pediatric papers (last ~10 years)
+// TailwindCSS is available by default in this environment.
+
+const FALLBACK_PAPERS = [
+  {
+    id: "omalizumab-multifood-2024",
+    title: "Omalizumab for the Treatment of Multiple Food Allergies",
+    journal: "NEJM",
+    year: 2024,
+    date: "2024-03-07",
+    link: "https://www.nejm.org/doi/full/10.1056/NEJMoa2312382",
+    authors: "Wood RA, et al.",
+    tags: ["アレルギー", "オマリズマブ", "食物アレルギー"],
+    summary:
+      "多施設無作為化二重盲検プラセボ対照試験。1歳以上の多種食物アレルギー患児・若年者を対象に16週間のオマリズマブを投与し、盲検下経口食物負荷（DBPCFC）により耐容量を評価。主要および複数の副次評価項目でプラセボに対して有意な耐容量増加を示し、安全性は既知の抗IgE療法の範囲内であった。",
+    impact:
+      "OITの導入・維持に伴う負担軽減、複数食物への横断的効果による実装可能性の高さから、実地臨床における管理戦略を再設計し得る。",
+    abstract:
+      "背景：多食物アレルギーでは食物ごとの段階的OITが一般的であるが、患者・医療者双方の負担が大きい。目的：抗IgE療法の併用により複数食物に対する閾値の体系的上昇が得られるかを検証。方法：無作為化二重盲検プラセボ対照、多施設、並行群間試験。1歳以上を組み入れ、16週間オマリズマブまたはプラセボを皮下投与。ベースラインおよび治療後にピーナッツ、卵、牛乳等に対するDBPCFCを施行し、事前規定の閾値（例：ピーナッツ≥600 mg）到達、累積耐容量、安全性を評価。結果：主要評価はオマリズマブ群で有意に高率で、複数食物にわたる耐容量上昇が一貫して観察された。有害事象は注射部位反応が主体で軽度〜中等度が多く、新規の安全性シグナルは認めなかった。結論：オマリズマブは多食物アレルギー患児の包括的管理を合理化し、OITの前処置・併用戦略の基盤となり得る。",
+  },
+  {
+    id: "viaskin-epicutaneous-2023",
+    title: "Phase 3 Trial of Epicutaneous Immunotherapy in Toddlers with Peanut Allergy",
+    journal: "NEJM",
+    year: 2023,
+    date: "2023-06-01",
+    link: "https://www.nejm.org/doi/full/10.1056/NEJMoa2212895",
+    authors: "Greenhawt M, et al.",
+    tags: ["アレルギー", "ピーナッツ", "免疫療法"],
+    summary:
+      "1〜3歳のピーナッツアレルギー児を対象とした第3相、無作為化二重盲検プラセボ対照試験。12か月の経皮免疫療法により、DBPCFCで規定した耐容量しきい値到達の割合がプラセボに比して有意に高く、安全性は主に貼付部位反応にとどまった。",
+    impact:
+      "乳幼児期の免疫学的可塑性を活かし、非侵襲かつ外来で実装しやすい治療選択肢として位置付けられる。",
+    abstract:
+      "背景：低年齢層での寛容誘導は長期転帰の改善に寄与し得る。目的：EPITの有効性・安全性の検証。方法：二重盲検プラセボ対照、12か月の貼付レジメン。主要評価はDBPCFCの事前規定閾値到達、主要副次は累積耐容量・安全性。結果：EPIT群で主要評価の達成率が有意に高く、全身性反応は稀で重篤事象は認めず。結論：EPITは乳幼児ピーナッツアレルギーに対する実用性の高い免疫療法である。",
+  },
+  {
+    id: "nirsevimab-harmonie-2023",
+    title: "Nirsevimab for Prevention of Hospitalizations Due to RSV (HARMONIE)",
+    journal: "NEJM",
+    year: 2023,
+    date: "2023-12-21",
+    link: "https://www.nejm.org/doi/full/10.1056/NEJMoa2309189",
+    authors: "Drysdale SB, et al.",
+    tags: ["感染症", "RSV", "予防"],
+    summary:
+      "長時間作用型抗RSV抗体ニルセビマブの単回投与について、実地に近い大規模集団で有効性を検証。RSV下気道感染に伴う入院・重症化を有意に低減し、安全性に新規重大シグナルは認めなかった。",
+    impact:
+      "季節前単回投与による集団レベルの保護が可能で、従来の月1回投与製剤に代わる一次予防としての標準化を後押し。",
+    abstract:
+      "方法：シーズン前に単回投与を受けた乳児群と対照群を比較し、入院、酸素療法、ICU入室を主要アウトカムとして評価。結果：ニルセビマブ投与は入院発生率を有意に低下させ、酸素需要・ICU入室の減少も一貫して示された。安全性は既報と整合。結論：ワクチン導入や母児免疫と補完的に機能しうる公衆衛生戦略である。",
+  },
+  {
+    id: "maternal-rsv-2023",
+    title: "Bivalent Prefusion F Vaccine in Pregnancy to Prevent RSV in Infants (MATISSE)",
+    journal: "NEJM",
+    year: 2023,
+    date: "2023-04-05",
+    link: "https://www.nejm.org/doi/full/10.1056/NEJMoa2216480",
+    authors: "Kampmann B, et al.",
+    tags: ["感染症", "RSV", "妊婦ワクチン"],
+    summary:
+      "妊婦への二価RSV前融合F（preF）ワクチン接種を無作為化プラセボ対照で評価。出生児の生後180日までの重症RSV下気道感染が有意に減少し、母体・胎児の安全性も許容範囲内であった。",
+    impact:
+      "新生児早期の脆弱期間を母児免疫で補完し、ニルセビマブとの層別適用により資源配分の最適化が可能。",
+    abstract:
+      "方法：妊娠第2〜3三半期に対象を割り付け、出生後180日までの乳児RSV-LRTIを追跡。主要転帰は重症LRTI発生。結果：ワクチン群で相対リスクが有意に低下。結論：妊婦接種は乳児のRSV重症化予防に有効で、他の予防選択肢との統合的運用が望ましい。",
+  },
+  {
+    id: "dka-fluids-2018",
+    title: "Clinical Trial of Fluid Infusion Rates for Pediatric DKA",
+    journal: "NEJM",
+    year: 2018,
+    date: "2018-06-14",
+    link: "https://www.nejm.org/doi/full/10.1056/NEJMoa1716816",
+    authors: "Kuppermann N, et al.",
+    tags: ["救急", "内分泌", "DKA"],
+    summary:
+      "液組成（0.9%対0.45%NaCl）と投与速度（速い対遅い）の2×2要因で比較した無作為化試験。主要神経学的転帰および長期神経認知アウトカムに群間差はなく、臨床的に意味のある脳浮腫リスク増加は示されなかった。",
+    impact:
+      "循環再建の躊躇を減らし、標準的補液原則の範囲で安全に実施可能であることを裏付ける。",
+    abstract:
+      "方法：1,255件の小児DKAエピソードを登録し、液組成と速度の組合せで無作為化。主要評価はGCS低下を伴う神経学的悪化、主要副次は6〜12か月の神経認知機能。結果：いずれの比較でも有意差は認められず。結論：小児DKAにおいて適切な量と速度の補液は安全である。",
+  },
+  {
+    id: "hf-nasal-bronchiolitis-2018",
+    title: "High-Flow Oxygen Therapy vs Standard Oxygen in Infant Bronchiolitis",
+    journal: "NEJM",
+    year: 2018,
+    date: "2018-03-22",
+    link: "https://www.nejm.org/doi/full/10.1056/NEJMoa1714855",
+    authors: "Franklin D, et al.",
+    tags: ["呼吸", "細気管支炎", "HFNC"],
+    summary:
+      "非ICU病棟入院の乳児細気管支炎における無作為化比較試験。HFNCは標準酸素に比べ、追加呼吸サポートやPICU転棟などの治療エスカレーションを有意に減少させ、安全性は良好であった。",
+    impact:
+      "一般病棟レベルでのHFNC導入の妥当性を示し、初期酸素療法の選択に影響を与える。",
+    abstract:
+      "方法：非ICU一般病棟におけるRCT。主要転帰は治療エスカレーションの発生。結果：HFNC群でエスカレーションが有意に低減し、早期の呼吸状態改善が示唆された。結論：HFNCは一般病棟での実装が現実的で、標準酸素に対する優越性を示す場面がある。",
+  },
+  {
+    id: "probiotics-age-2018",
+    title: "Probiotics for Pediatric Acute Gastroenteritis: Two RCTs (LGG & Lacto/Bifido mix)",
+    journal: "NEJM",
+    year: 2018,
+    date: "2018-11-22",
+    link: "https://www.nejm.org/doi/full/10.1056/NEJMoa1802598",
+    authors: "Schnadower D, et al.; Freedman SB, et al.",
+    tags: ["消化器", "急性胃腸炎", "プロバイオティクス"],
+    summary:
+      "米国・カナダの外来急性胃腸炎児で実施された2つの大規模二重盲検プラセボ対照RCT（LGG単独、Lacto/Bifido配合）。主要転帰（下痢持続、重症度、再診率等）でいずれも有効性を示さなかった。",
+    impact:
+      "外来小児AGEに対する日常的なプロバイオティクス投与を再考する根拠となる。",
+    abstract:
+      "方法：LGG単独試験および二菌種配合試験をそれぞれ実施し、事前規定の主要・副次アウトカム（症状持続、嘔吐回数、脱水、受診再来）を比較。結果：両試験ともプラセボとの差は認めず。結論：一般外来児における定例的投与を支持しない。",
+  },
+  {
+    id: "cap-shortcourse-2021",
+    title: "Short-Course (5 days) vs Standard (10 days) Antibiotics for Outpatient Pediatric CAP (SAFER)",
+    journal: "JAMA Pediatrics",
+    year: 2021,
+    date: "2021-03-01",
+    link: "https://jamanetwork.com/journals/jamapediatrics/fullarticle/2776976",
+    authors: "Pernica JM, et al.",
+    tags: ["感染症", "肺炎", "抗菌薬適正使用"],
+    summary:
+      "外来管理可能な非重症小児市中肺炎に対し、アモキシシリン5日間療法が10日間療法に対して非劣性であることを示した非劣性RCT。臨床治癒率は同等で、有害事象・耐性圧の観点から短縮療法の利点が示唆された。",
+    impact:
+      "抗菌薬短縮化の実装を後押しし、アドヒアランス・副作用・耐性対策の面で臨床的利益が見込まれる。",
+    abstract:
+      "方法：外来管理可能な非重症CAP児を無作為化し、アモキシシリン5日対10日を比較。主要評価は14〜21日時点の臨床治癒、主要副次は再診・抗菌薬関連有害事象。結果：非劣性を達成し、安全性は少なくとも同等。結論：外来小児CAPにおける短期療法は合理的な選択肢である。",
+  },
+  {
+    id: "febrile-infant-aap-2021",
+    title: "AAP 2021 CPG: Evaluation and Management of Well-Appearing Febrile Infants 8–60 Days",
+    journal: "AAP Pediatrics (Guideline)",
+    year: 2021,
+    date: "2021-08-01",
+    link: "https://publications.aap.org/pediatrics/article/148/2/e2021052228/179783/Evaluation-and-Management-of-Well-Appearing",
+    authors: "Pantell RH, et al.",
+    tags: ["救急", "発熱乳児", "ガイドライン"],
+    summary:
+      "日齢8〜60日の全身状態良好な発熱乳児に対する診療を年齢帯で層別化し、炎症反応・尿検査・髄液検査の適応、外来観察・入院の判断を体系化。不要な侵襲的検査・入院・抗菌薬投与の削減と、重症細菌感染の見逃し抑制の両立を目指す。",
+    impact:
+      "救急・外来での標準化に資し、医療資源の最適化と患者負担軽減に寄与する。",
+    abstract:
+      "構成：8–21日、22–28日、29–60日に層別化。炎症反応（CRP、プロカルシトニン等）と尿検査を基盤とし、腰椎穿刺、静注抗菌薬、観察入院の適応を整理。外来フォロー条件や再診基準を具体化した。",
+  },
+  {
+    id: "appendicitis-lancet-2025",
+    title: "Appendicectomy vs Antibiotics for Uncomplicated Appendicitis in Children (International RCT)",
+    journal: "The Lancet",
+    year: 2025,
+    date: "2025-01-18",
+    link: "https://pubmed.ncbi.nlm.nih.gov/39826968/",
+    authors: "St Peter SD, et al.",
+    tags: ["外科", "虫垂炎", "抗菌薬"],
+    summary:
+      "非穿孔性虫垂炎の小児において、初回治療としての抗菌薬単独療法は12か月時点の治療失敗率が手術に比して高く、事前規定の非劣性マージンを満たさなかった。軽〜中等度の有害事象も抗菌薬群で多かった。",
+    impact:
+      "一次治療の標準は依然として手術であり、家族への意思決定支援では再発・救済手術のリスクを明確化する必要がある。",
+    abstract:
+      "方法：国際多施設非劣性デザイン。画像診断で非複雑性と判定された小児を組み入れ、抗菌薬単独療法と虫垂切除を比較。主要評価は12か月の治療失敗。結果：抗菌薬群で失敗率が高く、救済手術・再受診が増加。結論：抗菌薬単独は初期選択として手術に劣後する。",
+  },
+  {
+    id: "rivaroxaban-einsteinjr-2020",
+    title: "Rivaroxaban vs Standard Anticoagulation for Pediatric VTE (EINSTEIN-Jr)",
+    journal: "Lancet Haematology",
+    year: 2020,
+    date: "2020-02-08",
+    link: "https://pubmed.ncbi.nlm.nih.gov/31699660/",
+    authors: "Male C, et al.",
+    tags: ["血栓", "DOAC", "小児VTE"],
+    summary:
+      "小児静脈血栓塞栓症に対し、体重調整したリバーロキサバンは標準抗凝固療法に対する再発率の非劣性を示し、血栓負荷の改善でも少なくとも同等であった。重大出血の増加は認められなかった。",
+    impact:
+      "服用・モニタリングの利便性に優れ、小児VTE治療の選択肢を拡張する。",
+    abstract:
+      "方法：開放ラベル比較試験。小児VTEを対象に、体重別用量のリバーロキサバンと標準治療を比較。主要評価は症候性再発VTE、主要安全性は重大出血。結果：非劣性を達成し、安全性は受容可能。結論：小児におけるDOAC実装のエビデンス基盤を提供する。",
+  },
+  // ---- 追加：免疫学・皮膚科（アトピー） ----
+  {
+    id: "dupilumab-ad-2022",
+    title: "Dupilumab in Children Aged 6 Months to <6 Years with Moderate-to-Severe Atopic Dermatitis",
+    journal: "NEJM",
+    year: 2022,
+    date: "2022-09-15",
+    link: "https://www.nejm.org/doi/full/10.1056/NEJMoa2209119",
+    authors: "Paller AS, et al.",
+    tags: ["免疫", "皮膚", "アトピー性皮膚炎", "生物学的製剤"],
+    summary:
+      "6か月〜5歳の中等度〜重度アトピー性皮膚炎児において、デュピルマブ併用療法はプラセボに比しEASI改善と瘙痒・睡眠指標の有意な改善を示し、安全性は既知の範囲内であった。",
+    impact:
+      "乳幼児期からの生物学的製剤導入により、ステロイド長期使用の軽減とQOL改善が見込まれ、難治例の治療アルゴリズムを再定義する。",
+    abstract:
+      "背景：従来治療抵抗性の乳幼児アトピー性皮膚炎に対する有効な全身療法は限られていた。方法：無作為化二重盲検プラセボ対照試験で、基剤療法にデュピルマブまたはプラセボを追加。主要評価はEASI-75達成率、主要副次に瘙痒・睡眠指標、安全性。結果：デュピルマブ群でEASI-75達成率が有意に高く、瘙痒・睡眠の改善も一貫。安全性は結膜炎など既知事象が主体。結論：デュピルマブは乳幼児アトピーにおける有効な選択肢である。",
+  },
+  // ---- てんかん（けいれん重積の第2選択薬） ----
+  {
+    id: "eclipse-2019",
+    title: "Levetiracetam vs Phenytoin for Benzodiazepine-Resistant Convulsive Status Epilepticus in Children (EcLiPSE)",
+    journal: "The Lancet",
+    year: 2019,
+    date: "2019-06-01",
+    link: "https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(19)30724-X/fulltext",
+    authors: "Lyttle MD, et al.",
+    tags: ["てんかん", "救急", "重積発作"],
+    summary:
+      "ベンゾジアゼピン抵抗性けいれん重積の小児に対し、レベチラセタムとフェニトインを比較した多施設RCT。主要評価（発作停止までの時間）に有意差はなく、安全性プロファイルも概ね同等。",
+    impact:
+      "第2選択薬としてレベチラセタムをフェニトインと並列に位置付ける根拠。投与の簡便さ・相互作用の少なさから実地で採用しやすい。",
+    abstract:
+      "方法：救急現場でのオープンラベル多施設RCT。ベンゾジアゼピン抵抗性の小児けいれん重積をレベチラセタムまたはフェニトインに無作為化。主要転帰は薬剤投与開始からの発作停止時間。結果：両群で主要転帰に差はなく、重篤有害事象も同程度。結論：両薬剤は効果・安全性が同等で、施設の経験や投与容易性に基づく選択が許容される。",
+  },
+  {
+    id: "consept-2019",
+    title: "Levetiracetam vs Phenytoin for Convulsive Status Epilepticus in Children (ConSEPT)",
+    journal: "The Lancet",
+    year: 2019,
+    date: "2019-06-01",
+    link: "https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(19)30722-6/fulltext",
+    authors: "Dalziel SR, et al.",
+    tags: ["てんかん", "救急", "重積発作"],
+    summary:
+      "小児けいれん重積に対するレベチラセタムとフェニトインの比較試験。1時間以内の臨床的発作停止割合に群間差は認めず。",
+    impact:
+      "国・施設を跨ぐ一貫した結果により、実地での第2選択薬選択の柔軟性を支持。",
+    abstract:
+      "方法：無作為化オープンラベル試験。主要評価は投与開始から60分以内の臨床的発作停止。結果：レベチラセタムはフェニトインに対して非劣性。安全性は両群で同程度。結論：いずれの薬剤も合理的な第2選択。",
+  },
+  // ---- 集中治療（酸素ターゲット） ----
+  {
+    id: "oxypicu-2023",
+    title: "Permissive Hypoxia vs Normoxia in Critically Ill Children (Oxy-PICU)",
+    journal: "NEJM",
+    year: 2023,
+    date: "2023-05-01",
+    link: "https://www.nejm.org/doi/full/10.1056/NEJMoa2212193",
+    authors: "Rowan KM, et al.",
+    tags: ["集中治療", "酸素療法", "PICU"],
+    summary:
+      "PICU入室児におけるパルスオキシメトリ目標を低めに設定する“許容的低酸素”と標準管理を比較した多施設RCT。28日死亡率に有意差は認めず、安全性も概ね同等。",
+    impact:
+      "小児集中治療における酸素目標を厳密に高めに維持する必要性は限定的である可能性。酸素毒性・資源使用の観点から実装的含意がある。",
+    abstract:
+      "方法：多施設RCT。対象は人工呼吸器管理を含む重症小児で、SpO2目標レンジを介入群（低め）と対照群（標準）に割付。主要評価は28日死亡、主要副次は臓器不全発生やICU滞在。結果：主要評価に差はなく、安全性イベントは同程度。結論：より低いSpO2目標は選択肢となりうる。",
+  },
+  // ---- 腎（ネフローゼ再発予防） ----
+  {
+    id: "prednos2-2021",
+    title: "Low-Dose Prednisolone at Onset of Intercurrent Infection to Prevent Relapse in Childhood SSNS (PREDNOS 2)",
+    journal: "The Lancet",
+    year: 2021,
+    date: "2021-10-01",
+    link: "https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(21)01812-2/fulltext",
+    authors: "Ardissino G, et al.",
+    tags: ["腎", "ネフローゼ症候群", "ステロイド"],
+    summary:
+      "小児ステロイド感受性ネフローゼ症候群で、上気道感染などの併発時に低用量プレドニゾロンを短期投与しても、再発抑制効果は示されなかった。",
+    impact:
+      "“風邪ひいたら予防的に少量ステロイド”という慣行を支持しない。不要投与削減と副作用回避につながる。",
+    abstract:
+      "方法：多施設無作為化プラセボ対照試験。SSNSの寛解維持中児を登録し、併発感染時に短期低用量プレドニゾロンまたはプラセボを投与。主要評価は発症後14日以内の再発。結果：群間差を認めず。結論：定例的予防投与は推奨されない。",
+  },
+  // ---- 血液腫瘍（CAR-T） ----
+  {
+    id: "tisagenlecleucel-all-2018",
+    title: "Tisagenlecleucel in Children and Young Adults with Relapsed/Refractory B-ALL",
+    journal: "NEJM",
+    year: 2018,
+    date: "2018-02-01",
+    link: "https://www.nejm.org/doi/full/10.1056/NEJMoa1709866",
+    authors: "Maude SL, et al.",
+    tags: ["血液腫瘍", "ALL", "CAR-T"],
+    summary:
+      "再発・難治B系急性リンパ性白血病の小児・若年者に対し、CD19標的CAR-T（チサゲンレクルユーセル）は高い完全寛解率を示し、持続寛解も一定割合で達成。サイトカイン放出症候群等の安全性管理が鍵。",
+    impact:
+      "同種移植前提の救済戦略を塗り替え、難治ALLの標準治療体系を再構築。",
+    abstract:
+      "方法：単群多施設試験でR/R B-ALLを登録。主要評価は完全寛解率、主要安全性はCRSと神経学的事象。結果：高いCR率と寛解持続が確認され、安全性は適切な支持療法で管理可能。結論：小児R/R B-ALLに対する有効な治療選択肢である。",
+  },
+  // ---- 発達障害（親子相互作用療法の長期効果） ----
+  {
+    id: "pact-followup-2021",
+    title: "Long-term Follow-up of Parent-mediated Social Communication Intervention (PACT) in Autism",
+    journal: "The Lancet Psychiatry",
+    year: 2021,
+    date: "2021-03-01",
+    link: "https://www.thelancet.com/journals/lanpsy/article/PIIS2215-0366(21)00065-4/fulltext",
+    authors: "Green J, et al.",
+    tags: ["発達障害", "ASD", "行動療法", "長期フォロー"],
+    summary:
+      "自閉スペクトラム症児に対する親媒介型社会的コミュニケーション介入（PACT）の長期追跡で、症状重症度の改善が持続することを示した。",
+    impact:
+      "早期の親媒介介入の価値を支持し、医療と教育・福祉の連携モデルに実装的意義。",
+    abstract:
+      "方法：PACT無作為化試験参加児の長期追跡。主要転帰は自閉症症状重症度指標の変化。結果：介入群で改善が持続し、コミュニケーション関連指標でも有意差。結論：親媒介介入は長期的な症状軽減に寄与。",
+  },
+  // ---- 児童心理（自殺リスクスクリーニング） ----
+  {
+    id: "asq-ed-2021",
+    title: "Validation of the Ask Suicide-Screening Questions (ASQ) in Pediatric Emergency Departments",
+    journal: "JAMA Network Open",
+    year: 2021,
+    date: "2021-08-01",
+    link: "https://jamanetwork.com/journals/jamannetworkopen/fullarticle/2782473",
+    authors: "Horowitz LM, et al.",
+    tags: ["児童心理", "自殺予防", "救急", "スクリーニング"],
+    summary:
+      "小児救急外来におけるASQスクリーニングの妥当性を検証し、高い感度で自殺関連リスクの拾い上げが可能であることを示した。",
+    impact:
+      "救急外来トリアージに短時間スクリーニングを組み込む根拠を提供。心理社会的アセスメント導線の整備に寄与。",
+    abstract:
+      "方法：多施設前向き検証研究。ASQの性能（感度・特異度・陰性的中率）を基準面接と比較。結果：感度が高く、短時間で実施可能。結論：小児救急での一次スクリーニングツールとして有用。",
+  },
+  // ---- 小児救急（喘息増悪の短期ステロイド） ----
+  {
+    id: "asthma-dexa-2016",
+    title: "Single-dose Dexamethasone vs Multi-day Prednisolone for Acute Asthma Exacerbations in Children",
+    journal: "Pediatrics",
+    year: 2016,
+    date: "2016-06-01",
+    link: "https://publications.aap.org/pediatrics/article/138/1/e20154673/52539",
+    authors: "Krieger R, et al.",
+    tags: ["小児救急", "喘息", "ステロイド"],
+    summary:
+      "急性喘息増悪に対し、デキサメタゾン単回投与は複数日プレドニゾロンと比較して再受診や症状改善において非劣性で、嘔吐が少ない。",
+    impact:
+      "内服完遂性の向上と副作用低減により、外来救急でのステロイド戦略を簡素化。",
+    abstract:
+      "方法：無作為化非劣性試験。急性喘息増悪の小児をデキサメタゾン単回対プレドニゾロン複数日に割付。主要評価は再受診や症状スコア。結果：非劣性を確認し、嘔吐はデキサメタゾンで少ない。結論：単回デキサメタゾンは実用的代替となる。",
+  },
+];
+
+function classNames(...classes) {
+  return classes.filter(Boolean).join(" ");
+}
+
+export default function PedsImpactFeed() {
+  const [query, setQuery] = useState("");
+  const [tag, setTag] = useState("すべて");
+  const [sort, setSort] = useState("new");
+  const [expanded, setExpanded] = useState(true);
+  const [papers, setPapers] = useState(FALLBACK_PAPERS);
+  const [loadedRemote, setLoadedRemote] = useState(false);
+
+  useEffect(() => {
+    fetch("/papers.json", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((json) => {
+        if (Array.isArray(json) && json.length > 0) {
+          setPapers(json);
+          setLoadedRemote(true);
+        }
+      })
+      .catch(() => {
+        setLoadedRemote(false);
+      });
+  }, []);
+
+  const allTags = useMemo(() => {
+    const t = new Set(["すべて"]);
+    papers.forEach((p) => p.tags?.forEach((x) => t.add(x)));
+    return Array.from(t);
+  }, [papers]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let items = papers.filter((p) =>
+      (tag === "すべて" || p.tags?.includes(tag)) &&
+      (q === "" ||
+        p.title.toLowerCase().includes(q) ||
+        p.summary.toLowerCase().includes(q) ||
+        p.journal.toLowerCase().includes(q) ||
+        (p.authors || "").toLowerCase().includes(q) ||
+        (p.tags || []).join(" ").toLowerCase().includes(q))
+    );
+    items.sort((a, b) => (sort === "new" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
+    return items;
+  }, [query, tag, sort, papers]);
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <header className="sticky top-0 z-10 backdrop-blur bg-white/80 border-b">
+        <div className="max-w-5xl mx-auto px-4 py-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Peds Impact Feed</h1>
+            <p className="text-sm text-gray-600">小児科臨床における重要論文（過去10年以内）を厳選し、学術的かつ詳細なABSTRACT付きで掲載</p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+            <input
+              type="search"
+              placeholder="検索（例：RSV／発熱乳児／肺炎／てんかん）"
+              className="w-full sm:w-72 rounded-xl border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <select
+              className="rounded-xl border px-3 py-2 bg-white"
+              value={tag}
+              onChange={(e) => setTag(e.target.value)}
+            >
+              {allTags.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+            <select
+              className="rounded-xl border px-3 py-2 bg-white"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              <option value="new">新しい順</option>
+              <option value="old">古い順</option>
+            </select>
+            <button
+              className={classNames(
+                "rounded-xl border px-3 py-2",
+                expanded ? "bg-indigo-600 text-white border-indigo-600" : "bg-white"
+              )}
+              onClick={() => setExpanded((v) => !v)}
+              title="要約の詳細表示切替"
+            >
+              {expanded ? "簡潔表示" : "詳細表示"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-5xl mx-auto px-4 pb-16">
+        <div className="grid gap-4 pt-4">
+          {filtered.map((p) => (
+            <article key={p.id} className="group bg-white rounded-2xl p-5 shadow-sm border hover:shadow-md transition">
+              <div className="flex items-center justify-between gap-3">
+                <div className="text-xs font-medium text-indigo-700 bg-indigo-50 px-2 py-1 rounded-full">{p.journal} • {new Date(p.date).getFullYear?.() || p.year}</div>
+                <div className="flex gap-2 flex-wrap justify-end">
+                  {p.tags?.map((t) => (
+                    <span key={t} className="text-xs text-gray-700 bg-gray-100 px-2 py-1 rounded-full">{t}</span>
+                  ))}
+                </div>
+              </div>
+              <h2 className="mt-2 text-lg md:text-xl font-semibold leading-snug">
+                <a href={p.link} target="_blank" rel="noreferrer" className="hover:underline decoration-2 decoration-indigo-500">
+                  {p.title}
+                </a>
+              </h2>
+              <p className="mt-1 text-sm text-gray-600">{p.authors}</p>
+              <p className="mt-3 text-[15px] leading-relaxed">{p.summary}</p>
+              <div className="mt-3 p-3 bg-indigo-50 rounded-xl border border-indigo-100">
+                <div className="text-xs uppercase tracking-wide text-indigo-700 font-semibold">Clinical Impact</div>
+                <p className="text-sm text-indigo-900 mt-1">{p.impact}</p>
+              </div>
+              {expanded && (
+                <div className="mt-4 p-4 bg-gray-50 rounded-xl border">
+                  <div className="text-xs uppercase tracking-wide text-gray-600 font-semibold">ABSTRACT</div>
+                  <p className="text-sm mt-2 whitespace-pre-line">{p.abstract}</p>
+                </div>
+              )}
+              <div className="mt-3 text-sm text-gray-500">{p.date}</div>
+            </article>
+          ))}
+        </div>
+
+        <footer className="mt-10 text-xs text-gray-500 leading-relaxed">
+          <p>
+            出典リンクは各カードのタイトルから原著へ直接遷移します。内容は論文抄録の翻訳・要約であり、正確な情報は必ず原文を参照してください。{" "}
+            {loadedRemote ? "（データは /papers.json から自動読み込み）" : "（ローカルデータを表示中）"}
+          </p>
+        </footer>
+      </main>
+    </div>
+  );
+}
